@@ -8,9 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
-    "db:reset": "node -e \"require('fs').rmSync('data/pglite',{recursive:true,force:true})\" && npm run db:push && npm run db:seed"
+    "db:reset": "node -e \"require('fs').rmSync('data/pglite',{recursive:true,force:true})\" && npm run db:seed",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
