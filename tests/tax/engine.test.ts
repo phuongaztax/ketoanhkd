@@ -80,4 +80,11 @@ describe("KH03 — PP thu nhập (S2b–S2e)", () => {
     expect(acc.TM.closing).toBe(141_800_000);
     expect(acc.VCB.closing).toBe(395_322_000);
   });
+  it("S2e: tài khoản có sao kê đã duyệt trong kỳ thì dùng sao kê thay cho chứng từ", () => {
+    const input = sampleInput(s, "KH03");
+    input.txns = [{ date: "2026-10-05", description: "Nhan tien", amountIn: 1_000_000, amountOut: 0, bankAccountId: 1, includeInRevenue: false, industryGroup: null }];
+    const vcb = computeLedgers(input, P).s2e!.find((a) => a.code === "VCB")!;
+    expect(vcb.source).toBe("statement");
+    expect(vcb.closing).toBe(301_000_000);
+  });
 });
