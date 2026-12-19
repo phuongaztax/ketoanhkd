@@ -37,7 +37,7 @@ export async function saveStatement(customerId: number, bankAccountId: number, f
   try {
     const r = await importStatement(user, customerId, bankAccountId, fileName, txns, mapping);
     revalidatePath(`/khach-hang/${customerId}`, "layout");
-    return { inserted: r.inserted, skippedLocked: r.skippedLocked };
+    return { inserted: r.inserted, skippedLocked: r.skippedLocked, skippedDuplicate: r.skippedDuplicate };
   } catch (e) { return err(e); }
 }
 

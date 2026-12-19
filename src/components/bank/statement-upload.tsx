@@ -36,8 +36,8 @@ export function StatementUpload({ customerId, accounts }: { customerId: number; 
     start(async () => {
       const r = await saveStatement(customerId, account, fileName, txns, mapping!);
       if ("error" in r && r.error) { setMsg({ error: r.error }); return; }
-      const ok = r as { inserted: number; skippedLocked: number };
-      setMsg({ info: `Đã nhập ${ok.inserted} giao dịch${ok.skippedLocked ? `, bỏ qua ${ok.skippedLocked} giao dịch thuộc kỳ đã khóa` : ""}. Kiểm tra phân loại và duyệt ở bảng dưới.` });
+      const ok = r as { inserted: number; skippedLocked: number; skippedDuplicate: number };
+      setMsg({ info: `Đã nhập ${ok.inserted} giao dịch${ok.skippedLocked ? `, bỏ qua ${ok.skippedLocked} giao dịch thuộc kỳ đã khóa` : ""}${ok.skippedDuplicate ? `, bỏ qua ${ok.skippedDuplicate} giao dịch đã có (nhập trùng)` : ""}. Kiểm tra phân loại và duyệt ở bảng dưới.` });
       setRows(null); setMapping(null);
       router.refresh();
     });

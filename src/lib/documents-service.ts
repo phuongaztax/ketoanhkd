@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { getTaxParams } from "@/lib/ledger-service";
 import { getDb, schema as s } from "@/db";
 import type { ParsedInvoice } from "@/lib/import/types";
 import { assertPeriodWritable, PeriodLockedError } from "@/lib/periods-service";
@@ -18,6 +19,10 @@ export type DocInput = Omit<ParsedInvoice, "kindHint" | "payment" | "errors" | "
   lines: (ParsedInvoice["lines"][number] & { inventoryItemId?: number | null })[];
 };
 
+/** Ký hiệu: bỏ khoảng trắng, viết hoa. Số: bỏ số 0 đầu (PDF in "00000125", XML ghi "125"). */
+export const normSeries = (v: string) => (v ?? "").trim().toUpperCase();
+export const normNumber = (v: string) => (v ?? "").trim().replace(/^0+(?=\d)/, "");
+
 /** Chuẩn hóa hóa đơn đã đọc thành chứng từ của khách: xác định bán ra/mua vào, phương thức thanh toán. */
 export async function toDocInput(customerId: number, inv: ParsedInvoice, opts: { defaultKind: DocKind; source: DocSource }): Promise<DocInput> {
   const db = await getDb();
@@ -36,13 +41,26 @@ export async function toDocInput(customerId: number, inv: ParsedInvoice, opts: {
     if (!b) throw new Error(`Hóa đơn ${inv.series}-${inv.number}: không có tài khoản ngân hàng mã "${inv.payment}" của khách này`);
     paymentMethod = `bank:${b.id}`;
   }
+  const params = await getTaxParams(inv.date);
+  const ref = `${inv.series}-${inv.number}`;
+  let industryGroup: string | null = null;
+  if (direction === "revenue") {
+    industryGroup = (inv.industryGroup || "").trim().toUpperCase() || c.industryGroups[0] || null;
+    if (industryGroup && !params.groups.some((g) => g.code === industryGroup)) throw new Error(`Hóa đơn ${ref}: nhóm ngành "${inv.industryGroup}" không có trong tham số thuế (${params.groups.map((g) => g.code).join(", ")})`);
+  }
+  let costCategory: string | null = null;
+  if (direction === "expense" && inv.costCategory?.trim()) {
+    const code = inv.costCategory.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!params.costCategories.some((k) => k.code === code)) throw new Error(`Hóa đơn ${ref}: khoản mục chi phí "${inv.costCategory}" không hợp lệ (dùng ${params.costCategories.map((k) => k.code).join(", ")})`);
+    costCategory = code;
+  }
   const { kindHint: _k, payment: _p, errors: _e, ...rest } = inv;
   return {
     ...rest, kind, direction, date: inv.date, paymentMethod, source: opts.source,
+    series: normSeries(inv.series), number: normNumber(inv.number),
     sellerTaxCode: kind === "sale" ? inv.sellerTaxCode || c.taxCode : inv.sellerTaxCode,
     sellerName: kind === "sale" ? inv.sellerName || c.name : inv.sellerName,
-    industryGroup: direction === "revenue" ? inv.industryGroup || c.industryGroups[0] || null : null,
-    costCategory: direction === "expense" ? inv.costCategory : null,
+    industryGroup, costCategory,
   };
 }
 
@@ -51,7 +69,8 @@ export async function findDuplicate(customerId: number, d: Pick<DocInput, "kind"
   const db = await getDb();
   const [dup] = await db.select({ id: s.documents.id }).from(s.documents).where(and(
     eq(s.documents.customerId, customerId), eq(s.documents.kind, d.kind), eq(s.documents.sellerTaxCode, d.sellerTaxCode),
-    eq(s.documents.series, d.series), eq(s.documents.number, d.number),
+    sql`upper(trim(${s.documents.series})) = ${normSeries(d.series)}`,
+    sql`ltrim(trim(${s.documents.number}), '0') = ${normNumber(d.number).replace(/^0+/, "")}`,
   ));
   return dup && dup.id !== excludeId ? dup.id : null;
 }

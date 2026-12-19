@@ -29,9 +29,10 @@ export default async function OverviewPage({ params, searchParams }: PageProps<"
   const quarters = [0, 1, 2, 3].map((k) => { const idx = qi - k; return idx >= 1 ? periodRange("Q", qy, idx) : periodRange("Q", qy - 1, idx + 4); });
   const receipts = await db.select().from(s.docReceipts).where(eq(s.docReceipts.customerId, id));
   const logs = await db.select().from(s.emailLogs).where(eq(s.emailLogs.customerId, id)).orderBy(desc(s.emailLogs.createdAt)).limit(20);
-  const history = await db.select({ a: s.auditLogs, u: s.users }).from(s.auditLogs).leftJoin(s.users, eq(s.users.id, s.auditLogs.userId))
-    .where(and(eq(s.auditLogs.entity, "period"))).orderBy(desc(s.auditLogs.createdAt)).limit(50);
-  const myHistory = history.filter((h) => stored && h.a.entityId === String(stored.id));
+  const myHistory = stored
+    ? await db.select({ a: s.auditLogs, u: s.users }).from(s.auditLogs).leftJoin(s.users, eq(s.users.id, s.auditLogs.userId))
+      .where(and(eq(s.auditLogs.entity, "period"), eq(s.auditLogs.entityId, String(stored.id)))).orderBy(desc(s.auditLogs.createdAt)).limit(50)
+    : [];
 
   return (
     <div className="space-y-5">

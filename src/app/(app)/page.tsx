@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listCustomers, listStaff } from "@/lib/customers-service";
 import { STATUS_LABEL, STATUS_CLASS, METHOD_LABEL } from "@/lib/ui/format";
-import { formatDateVN, todayVN } from "@/lib/tax/periods";
+import { formatDateVN, todayVN, periodRange } from "@/lib/tax/periods";
+import { currentFilingPeriod } from "@/lib/periods-service";
 
 export default async function CustomersPage({ searchParams }: PageProps<"/">) {
   const user = await requireUser();
@@ -10,7 +11,11 @@ export default async function CustomersPage({ searchParams }: PageProps<"/">) {
   const q = String(sp.q ?? "").trim().toLowerCase();
   const status = String(sp.status ?? "");
   const staff = String(sp.staff ?? "");
-  const all = await listCustomers(user);
+  const ky = String(sp.ky ?? "");
+  const cur = currentFilingPeriod("quarter", todayVN());
+  const cy = +cur.key.slice(0, 4), cq = +cur.key.slice(-1);
+  const quarters = Array.from({ length: 6 }, (_, k) => { const i = cq - k; return i >= 1 ? periodRange("Q", cy, i) : periodRange("Q", cy - 1, i + 4); });
+  const all = await listCustomers(user, todayVN(), ky || undefined);
   const rows = all.filter((r) =>
     (!q || r.name.toLowerCase().includes(q) || r.taxCode.includes(q) || r.code.toLowerCase().includes(q)) &&
     (!status || r.status === status) && (!staff || String(r.assignedUserId) === staff));
@@ -36,6 +41,12 @@ export default async function CustomersPage({ searchParams }: PageProps<"/">) {
 
       <form className="card flex flex-wrap items-end gap-3 p-3">
         <div className="min-w-64 flex-1"><label className="label">Tìm theo tên, MST, mã</label><input className="input" name="q" defaultValue={q} /></div>
+        <div><label className="label">Kỳ</label>
+          <select className="input" name="ky" defaultValue={ky}>
+            <option value="">Kỳ đang làm</option>
+            {quarters.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          </select>
+        </div>
         <div><label className="label">Trạng thái kỳ</label>
           <select className="input" name="status" defaultValue={status}>
             <option value="">Tất cả</option>

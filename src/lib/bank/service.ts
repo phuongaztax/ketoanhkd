@@ -5,6 +5,7 @@ import type { ParsedTxn } from "@/lib/import/bank-statement";
 import { classify, type Rule } from "./rules";
 import { findInvoiceMatch } from "./match";
 import { assertPeriodWritable, PeriodLockedError } from "@/lib/periods-service";
+import { normalizeText } from "@/lib/import/vn";
 import { audit } from "@/lib/access";
 import type { User } from "@/lib/auth-core";
 
@@ -24,7 +25,24 @@ export async function importStatement(user: User, customerId: number, bankAccoun
     try { await assertPeriodWritable(customerId, t.date); ok.push(t); }
     catch (e) { if (e instanceof PeriodLockedError) skippedLocked++; else throw e; }
   }
-  if (!ok.length) return { inserted: 0, skippedLocked, statementId: null };
+  // Chống nhập lại: mỗi khóa (ngày, tiền vào, tiền ra, nội dung) chỉ thêm phần vượt quá số đã có trên tài khoản.
+  const key = (t: { date: string; amountIn: number; amountOut: number; description: string }) => `${t.date}|${t.amountIn}|${t.amountOut}|${normalizeText(t.description).replace(/\s+/g, " ").trim()}`;
+  const existing = new Map<string, number>();
+  if (ok.length) {
+    const dates0 = ok.map((t) => t.date).sort();
+    const have = await db.select().from(s.bankTransactions).where(and(
+      eq(s.bankTransactions.bankAccountId, bankAccountId), gte(s.bankTransactions.date, dates0[0]), lte(s.bankTransactions.date, dates0.at(-1)!),
+    ));
+    for (const h of have) existing.set(key(h), (existing.get(key(h)) ?? 0) + 1);
+  }
+  const fresh: ParsedTxn[] = [];
+  let skippedDuplicate = 0;
+  for (const t of ok) {
+    const k = key(t), n = existing.get(k) ?? 0;
+    if (n > 0) { existing.set(k, n - 1); skippedDuplicate++; } else fresh.push(t);
+  }
+  ok.length = 0; ok.push(...fresh);
+  if (!ok.length) return { inserted: 0, skippedLocked, skippedDuplicate, statementId: null };
   const dates = ok.map((t) => t.date).sort();
   const [st] = await db.insert(s.bankStatements).values({ customerId, bankAccountId, fileName, fromDate: dates[0], toDate: dates.at(-1), uploadedBy: user.id }).returning();
   await db.insert(s.bankTransactions).values(ok.map((t) => ({
@@ -37,7 +55,7 @@ export async function importStatement(user: User, customerId: number, bankAccoun
       .onConflictDoUpdate({ target: [s.bankMappings.customerId, s.bankMappings.bankName], set: { mapping } });
   }
   await audit(user.id, "import_statement", "customer", customerId, { fileName, count: ok.length });
-  return { inserted: ok.length, skippedLocked, statementId: st.id };
+  return { inserted: ok.length, skippedLocked, skippedDuplicate, statementId: st.id };
 }
 
 export async function listTransactions(customerId: number, from: string, to: string) {

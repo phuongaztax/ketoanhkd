@@ -3,7 +3,7 @@ import { getDb, schema as s } from "@/db";
 import { visibleCustomerIds } from "@/lib/access";
 import type { User } from "@/lib/auth-core";
 import { currentFilingPeriod } from "@/lib/periods-service";
-import { filingDeadline, daysBetween, todayVN } from "@/lib/tax/periods";
+import { filingDeadline, daysBetween, todayVN, parseKey, periodOfDate } from "@/lib/tax/periods";
 
 export type CustomerRow = {
   id: number; code: string; name: string; taxCode: string; taxMethod: string; filingFrequency: string;
@@ -12,7 +12,10 @@ export type CustomerRow = {
   quarterKey: string; received: boolean; remindersEnabled: boolean;
 };
 
-export async function listCustomers(user: User, today = todayVN()): Promise<CustomerRow[]> {
+/** quarterKey (VD 2026-Q3): xem trạng thái của kỳ khai chứa ngày cuối quý đó; bỏ trống = kỳ đang làm. */
+export async function listCustomers(user: User, today = todayVN(), quarterKey?: string): Promise<CustomerRow[]> {
+  let chosen: ReturnType<typeof parseKey> | null = null;
+  if (quarterKey) { try { chosen = parseKey(quarterKey); } catch { chosen = null; } }
   const db = await getDb();
   const ids = await visibleCustomerIds(user);
   if (ids && ids.length === 0) return [];
@@ -20,11 +23,11 @@ export async function listCustomers(user: User, today = todayVN()): Promise<Cust
     .leftJoin(s.users, eq(s.users.id, s.customers.assignedUserId))
     .where(ids ? inArray(s.customers.id, ids) : undefined)
     .orderBy(s.customers.code);
-  const quarter = currentFilingPeriod("quarter", today);
+  const quarter = chosen ?? currentFilingPeriod("quarter", today);
   const periods = await db.select().from(s.periods);
   const receipts = await db.select().from(s.docReceipts).where(eq(s.docReceipts.quarterKey, quarter.key));
   return rows.map(({ c, u }) => {
-    const p = currentFilingPeriod(c.filingFrequency, today);
+    const p = chosen ? periodOfDate(c.filingFrequency, chosen.end) : currentFilingPeriod(c.filingFrequency, today);
     const deadline = filingDeadline(p);
     const stored = periods.find((x) => x.customerId === c.id && x.key === p.key);
     return {

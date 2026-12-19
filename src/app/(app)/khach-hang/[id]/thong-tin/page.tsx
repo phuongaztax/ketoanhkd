@@ -28,7 +28,7 @@ export default async function InfoPage({ params }: PageProps<"/khach-hang/[id]/t
           <thead><tr><th>Mã</th><th>Ngân hàng</th><th>Số tài khoản</th><th className="text-right">Số dư tại ngày chốt</th><th></th></tr></thead>
           <tbody>{banks.map((b) => (
             <tr key={b.id}><td className="font-mono">{b.code}</td><td>{b.bankName}</td><td className="font-mono">{b.accountNo}</td><td className="num">{fmtMoney(b.openingBalance)}</td>
-              <td className="text-right"><form action={deleteBankAccount}><input type="hidden" name="customerId" value={id} /><input type="hidden" name="accountId" value={b.id} /><button className="btn btn-sm btn-danger">Xóa</button></form></td></tr>
+              <td className="text-right"><ActionForm action={deleteBankAccount} confirm="Xóa tài khoản này?"><input type="hidden" name="customerId" value={id} /><input type="hidden" name="accountId" value={b.id} /><button className="btn btn-sm btn-danger">Xóa</button></ActionForm></td></tr>
           ))}</tbody>
         </table>
         <ActionForm action={addBankAccount} className="grid grid-cols-5 items-end gap-3">

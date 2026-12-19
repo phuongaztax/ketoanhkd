@@ -9,6 +9,7 @@ import { safe, str, int } from "@/lib/action-utils";
 import { ensurePeriod, markReceived, setPeriodStatus } from "@/lib/periods-service";
 import { periodStatuses } from "@/db/schema";
 import type { ActionResult } from "@/components/action-form";
+import { guardCustomerSettings, guardOpeningChange } from "@/lib/settings-guard";
 
 const TAX_METHODS = ["exempt", "ratio", "income"] as const;
 const FREQS = ["month", "quarter", "year"] as const;
@@ -67,6 +68,8 @@ export async function updateCustomer(_p: ActionResult, f: FormData): Promise<Act
   return safe(async () => {
     const db = await getDb();
     const data = readCustomer(f, user.role === "admin");
+    const [before] = await db.select().from(s.customers).where(eq(s.customers.id, id));
+    await guardCustomerSettings(id, before, data);
     await db.update(s.customers).set(data).where(eq(s.customers.id, id));
     await audit(user.id, "update_customer", "customer", id);
     revalidatePath(`/khach-hang/${id}`, "layout");
@@ -79,6 +82,7 @@ export async function addBankAccount(_p: ActionResult, f: FormData): Promise<Act
   return safe(async () => {
     const code = str(f, "code").toUpperCase();
     if (!code || !str(f, "bankName") || !str(f, "accountNo")) throw new Error("Nhập đủ mã, ngân hàng và số tài khoản.");
+    if (int(f, "openingBalance")) await guardOpeningChange(id);
     const db = await getDb();
     await db.insert(s.bankAccounts).values({ customerId: id, code, bankName: str(f, "bankName"), accountNo: str(f, "accountNo"), openingBalance: int(f, "openingBalance") });
     await audit(user.id, "add_bank_account", "customer", id, { code });
@@ -87,14 +91,24 @@ export async function addBankAccount(_p: ActionResult, f: FormData): Promise<Act
   });
 }
 
-export async function deleteBankAccount(f: FormData) {
+export async function deleteBankAccount(_p: ActionResult, f: FormData): Promise<ActionResult> {
   const id = int(f, "customerId");
-  await requireCustomer(id);
-  const db = await getDb();
-  try {
-    await db.delete(s.bankAccounts).where(and(eq(s.bankAccounts.id, int(f, "accountId")), eq(s.bankAccounts.customerId, id)));
-  } catch { /* đang có sao kê/chứng từ liên kết — giữ nguyên */ }
-  revalidatePath(`/khach-hang/${id}`, "layout");
+  const user = await requireCustomer(id);
+  return safe(async () => {
+    await guardOpeningChange(id);
+    const db = await getDb();
+    const accountId = int(f, "accountId");
+    const [used] = await db.select({ id: s.documents.id }).from(s.documents).where(and(eq(s.documents.customerId, id), eq(s.documents.paymentMethod, `bank:${accountId}`))).limit(1);
+    if (used) throw new Error("Tài khoản đang được dùng trong chứng từ (thanh toán qua tài khoản này) nên không xóa được.");
+    try {
+      await db.delete(s.bankAccounts).where(and(eq(s.bankAccounts.id, accountId), eq(s.bankAccounts.customerId, id)));
+    } catch {
+      throw new Error("Tài khoản đã có sao kê nên không xóa được.");
+    }
+    await audit(user.id, "delete_bank_account", "customer", id, { accountId });
+    revalidatePath(`/khach-hang/${id}`, "layout");
+    return { ok: true, message: "Đã xóa tài khoản." };
+  });
 }
 
 export async function addInventoryItem(_p: ActionResult, f: FormData): Promise<ActionResult> {
@@ -102,6 +116,7 @@ export async function addInventoryItem(_p: ActionResult, f: FormData): Promise<A
   await requireCustomer(id);
   return safe(async () => {
     if (!str(f, "name") || !str(f, "unit")) throw new Error("Nhập tên hàng và đơn vị tính.");
+    if (str(f, "openingQty").replace(/[0.,\s]/g, "")) await guardOpeningChange(id);
     const db = await getDb();
     await db.insert(s.inventoryItems).values({ customerId: id, name: str(f, "name"), unit: str(f, "unit"), openingQty: Number(str(f, "openingQty").replace(",", ".")) || 0, openingUnitPrice: int(f, "openingUnitPrice") });
     revalidatePath(`/khach-hang/${id}`, "layout");

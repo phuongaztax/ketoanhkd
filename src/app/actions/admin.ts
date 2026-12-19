@@ -72,7 +72,12 @@ export async function saveTaxParamsAction(_: ActionResult, f: FormData) {
     };
     await saveTaxParams(admin, str(f, "effectiveFrom"), data, str(f, "note"));
     revalidatePath("/quan-tri/tham-so");
-    return { ok: true, message: `Đã lưu bộ tham số hiệu lực từ ${str(f, "effectiveFrom").split("-").reverse().join("/")}.` };
+    const { getDb, schema: s } = await import("@/db");
+    const { and, eq, gte } = await import("drizzle-orm");
+    const db = await getDb();
+    const hit = await db.select({ id: s.periods.id }).from(s.periods).where(and(eq(s.periods.status, "da_xong"), gte(s.periods.end, str(f, "effectiveFrom"))));
+    const warn = hit.length ? ` Lưu ý: ${hit.length} kỳ đã khóa (Đã xong) có ngày cuối kỳ từ ngày hiệu lực trở đi — số liệu xem lại của các kỳ đó sẽ tính theo bộ tham số mới.` : "";
+    return { ok: true, message: `Đã lưu bộ tham số hiệu lực từ ${str(f, "effectiveFrom").split("-").reverse().join("/")}.${warn}` };
   });
 }
 
