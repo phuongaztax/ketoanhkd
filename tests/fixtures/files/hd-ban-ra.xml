@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon><DLHDon Id="data"><TTChung><PBan>2.1.0</PBan><THDon>Hóa đơn bán hàng</THDon><KHMSHDon>2</KHMSHDon><KHHDon>C26HPC</KHHDon><SHDon>110</SHDon><NLap>2026-12-28</NLap><DVTTe>VND</DVTTe><TGia>1</TGia><HTTToan>Tiền mặt/Chuyển khoản</HTTToan><MSTTCGP>0100109106</MSTTCGP></TTChung>
+<NDHDon><NBan><Ten>QUÁN ĂN PHỐ CŨ</Ten><MST>8000000022</MST><DChi>45 Hàng Bạc, Hoàn Kiếm, Hà Nội</DChi></NBan><NMua><Ten>Công ty TNHH Sao Mai</Ten><MST>0101234567</MST><DChi>Hà Nội</DChi></NMua>
+<DSHHDVu><HHDVu><TChat>1</TChat><STT>1</STT><THHDVu>Suất ăn trưa</THHDVu><DVTinh>Suất</DVTinh><SLuong>120</SLuong><DGia>85000</DGia><ThTien>10200000</ThTien></HHDVu><HHDVu><TChat>1</TChat><STT>2</STT><THHDVu>Nước suối</THHDVu><DVTinh>Chai</DVTinh><SLuong>120</SLuong><DGia>10000</DGia><ThTien>1200000</ThTien></HHDVu></DSHHDVu>
+<TToan><TgTCThue>11400000</TgTCThue><TgTThue>0</TgTThue><TgTTTBSo>11400000</TgTTTBSo><TgTTTBChu>Mười một triệu bốn trăm nghìn đồng</TgTTTBChu></TToan></NDHDon></DLHDon><MCCQT>00A1B2C3D4E5F6</MCCQT></HDon>
