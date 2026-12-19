@@ -7,6 +7,9 @@ import { PeriodSelect } from "@/components/customer-tabs";
 import { buildDocs } from "@/lib/export/ledger-docs";
 import { DocView } from "@/components/ledger/doc-view";
 import { fmtMoney } from "@/lib/ui/format";
+import { OtherTaxPanel } from "@/components/ledger/other-tax-panel";
+import { and, eq, gte, lte } from "drizzle-orm";
+import { getDb, schema as s } from "@/db";
 
 export default async function BooksPage({ params, searchParams }: PageProps<"/khach-hang/[id]/so-sach">) {
   const id = Number((await params).id);
@@ -19,6 +22,9 @@ export default async function BooksPage({ params, searchParams }: PageProps<"/kh
   const pick = typeof sp.so === "string" ? sp.so : docs[0]?.sheet;
   const doc = docs.find((d) => d.sheet === pick) ?? docs[0];
   const r = bundle.result;
+  const db = await getDb();
+  const otherRows = await db.select().from(s.otherTaxEntries).where(and(eq(s.otherTaxEntries.customerId, id), gte(s.otherTaxEntries.date, period.start), lte(s.otherTaxEntries.date, period.end)));
+  const [locked] = await db.select().from(s.periods).where(and(eq(s.periods.customerId, id), eq(s.periods.status, "da_xong"), lte(s.periods.start, period.start), gte(s.periods.end, period.end)));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -36,6 +42,8 @@ export default async function BooksPage({ params, searchParams }: PageProps<"/kh
             className={`tab ${d.sheet === doc?.sheet ? "tab-active" : ""}`}>{d.sheet}{d.draft ? " *" : ""}</Link>
         ))}
       </nav>
+      <OtherTaxPanel customerId={id} locked={!!locked} defaultDate={period.end}
+        rows={otherRows.map((o) => ({ id: o.id, date: o.date, description: o.description, kind: o.kind, qty: Number(o.qty), absoluteRate: o.absoluteRate, unitPrice: o.unitPrice, taxRate: Number(o.taxRate) }))} />
       <div className="overflow-x-auto rounded-lg border border-line bg-paper p-4">{doc && <DocView doc={doc} />}</div>
       <p className="text-xs text-muted">* Tờ khai có bố cục mô phỏng; số liệu được tính theo tham số thuế hiệu lực ngày {bundle.period.end.split("-").reverse().join("/")}.</p>
     </div>

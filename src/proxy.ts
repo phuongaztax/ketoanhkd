@@ -8,5 +8,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/cron|_next|favicon.ico).*)"],
+  matcher: ["/((?!login|quen-mat-khau|dat-lai-mat-khau|api/cron|_next|favicon.ico).*)"],
 };

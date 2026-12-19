@@ -1,6 +1,7 @@
 import type { LedgerBundle } from "@/lib/ledger-service";
 import type { GroupResult, RevenueRow } from "@/lib/tax/engine";
 import { formatDateVN } from "@/lib/tax/periods";
+import { computeS3a } from "@/lib/tax/s3a";
 
 export type Cell = string | number | null;
 export type DocRow = { cells: Cell[]; kind?: "data" | "group" | "total" | "grand" | "note" };
@@ -135,6 +136,25 @@ export function buildDocs(b: LedgerBundle): LedgerDoc[] {
       sheet: "S2e-HKD", code: "S2e-HKD", title: "SỔ CHI TIẾT TIỀN", subtitle: CIRCULAR, info: header(b),
       columns: [{ label: "Số hiệu" }, { label: "Ngày tháng" }, { label: "Diễn giải", width: 60 }, { label: "Thu/Gửi vào", num: true }, { label: "Chi/Rút ra", num: true }],
       colLetters: ["A", "B", "C", "1", "2"], rows: cashRows, signer: SIGN,
+    });
+  }
+
+  if (b.otherTaxes.length) {
+    const { rows, totals } = computeS3a(b.otherTaxes);
+    const pctTxt = (x: number) => (x ? `${(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%` : null);
+    const z = (n: number) => n || null;
+    docs.push({
+      sheet: "S3a-HKD", code: "S3a-HKD", title: "SỔ THEO DÕI NGHĨA VỤ THUẾ KHÁC", subtitle: CIRCULAR, info: header(b),
+      columns: [{ label: "Ngày tháng ghi sổ" }, { label: "Diễn giải", width: 34 }, { label: "Lượng hàng hóa, dịch vụ chịu thuế", num: true }, { label: "Mức thuế tuyệt đối", num: true },
+        { label: "Giá tính thuế/01 đơn vị", num: true }, { label: "Thuế suất" }, { label: "PP tỷ lệ %", num: true }, { label: "PP tuyệt đối", num: true },
+        { label: "Số thuế phải nộp (XNK, TTĐB)", num: true }, { label: "Thuế BVMT", num: true }, { label: "Thuế tài nguyên", num: true }, { label: "Thuế SDĐ", num: true }],
+      colLetters: ["A", "B", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+      rows: [
+        ...rows.map((x) => ({ cells: [formatDateVN(x.date), x.description, x.qty, z(x.absoluteRate), z(x.unitPrice), pctTxt(x.taxRate), z(x.c5), z(x.c6), z(x.c7), z(x.c8), z(x.c9), z(x.c10)] as Cell[] })),
+        { cells: [null, "Tổng cộng", null, null, null, null, totals.c5, totals.c6, totals.c7, totals.c8, totals.c9, totals.c10], kind: "total" },
+      ],
+      notes: ["Các khoản thuế khác kê khai theo tờ khai riêng của từng sắc thuế; không cộng vào tờ khai 01/CNKD."],
+      signer: SIGN,
     });
   }
 

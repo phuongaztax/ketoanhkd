@@ -236,3 +236,26 @@ export const docReceipts = pgTable("doc_receipts", {
   receivedBy: integer("received_by").references(() => users.id),
   receivedAt: timestamp("received_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("receipt_customer_quarter").on(t.customerId, t.quarterKey)]);
+
+/** Sổ S3a-HKD: nghĩa vụ thuế khác (TTĐB, XNK, BVMT, tài nguyên, sử dụng đất). */
+export const otherTaxKinds = ["ttdb", "bvmt", "tai_nguyen", "su_dung_dat"] as const;
+export const otherTaxEntries = pgTable("other_tax_entries", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  date: date("date", { mode: "string" }).notNull(),
+  description: text("description").notNull(),
+  kind: text("kind", { enum: otherTaxKinds }).notNull(),
+  qty: numeric("qty", { mode: "number" }).notNull().default(0),
+  absoluteRate: bigint("absolute_rate", { mode: "number" }).notNull().default(0),
+  unitPrice: bigint("unit_price", { mode: "number" }).notNull().default(0),
+  taxRate: numeric("tax_rate", { mode: "number" }).notNull().default(0),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const passwordResets = pgTable("password_resets", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+});

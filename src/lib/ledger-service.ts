@@ -1,4 +1,5 @@
-import { and, eq, gt, lte, desc, inArray } from "drizzle-orm";
+import { and, eq, gt, gte, lte, desc, inArray } from "drizzle-orm";
+import type { OtherTaxEntry } from "@/lib/tax/s3a";
 import { getDb, schema as s } from "@/db";
 import { computeLedgers, type EngineDoc, type LedgerResult } from "@/lib/tax/engine";
 import { parseKey, type PeriodRange } from "@/lib/tax/periods";
@@ -18,6 +19,7 @@ export type LedgerBundle = {
   period: PeriodRange;
   params: TaxParams;
   result: LedgerResult;
+  otherTaxes: OtherTaxEntry[];
 };
 
 /** Đọc dữ liệu một khách từ DB và tính sổ/thuế cho kỳ `periodKey` (2026-Q4, 2026-M01, 2026). */
@@ -57,5 +59,9 @@ export async function getLedgers(customerId: number, periodKey: string): Promise
     docs,
     txns: txns.map((t) => ({ date: t.date, description: t.description, amountIn: t.amountIn, amountOut: t.amountOut, bankAccountId: t.bankAccountId, includeInRevenue: t.includeInRevenue, industryGroup: t.industryGroup })),
   }, params);
-  return { customer, banks, period, params, result };
+  const others = await db.select().from(s.otherTaxEntries).where(and(
+    eq(s.otherTaxEntries.customerId, customerId), gte(s.otherTaxEntries.date, period.start), lte(s.otherTaxEntries.date, period.end),
+  ));
+  const otherTaxes: OtherTaxEntry[] = others.map((o) => ({ date: o.date, description: o.description, kind: o.kind, qty: Number(o.qty), absoluteRate: o.absoluteRate, unitPrice: o.unitPrice, taxRate: Number(o.taxRate) }));
+  return { customer, banks, period, params, result, otherTaxes };
 }
