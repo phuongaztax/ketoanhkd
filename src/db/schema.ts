@@ -227,3 +227,12 @@ export const auditLogs = pgTable("audit_logs", {
   data: jsonb("data"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/** Đã nhận chứng từ theo quý (dùng để dừng email nhắc, độc lập với tần suất khai thuế). */
+export const docReceipts = pgTable("doc_receipts", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  quarterKey: text("quarter_key").notNull(),
+  receivedBy: integer("received_by").references(() => users.id),
+  receivedAt: timestamp("received_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("receipt_customer_quarter").on(t.customerId, t.quarterKey)]);

@@ -85,6 +85,14 @@ CREATE TABLE "customers" (
 	CONSTRAINT "customers_tax_code_unique" UNIQUE("tax_code")
 );
 --> statement-breakpoint
+CREATE TABLE "doc_receipts" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"customer_id" integer NOT NULL,
+	"quarter_key" text NOT NULL,
+	"received_by" integer,
+	"received_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "document_lines" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"document_id" integer NOT NULL,
@@ -213,6 +221,8 @@ ALTER TABLE "bank_transactions" ADD CONSTRAINT "bank_transactions_customer_id_cu
 ALTER TABLE "bank_transactions" ADD CONSTRAINT "bank_transactions_bank_account_id_bank_accounts_id_fk" FOREIGN KEY ("bank_account_id") REFERENCES "public"."bank_accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "category_rules" ADD CONSTRAINT "category_rules_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "customers" ADD CONSTRAINT "customers_assigned_user_id_users_id_fk" FOREIGN KEY ("assigned_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "doc_receipts" ADD CONSTRAINT "doc_receipts_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "doc_receipts" ADD CONSTRAINT "doc_receipts_received_by_users_id_fk" FOREIGN KEY ("received_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "document_lines" ADD CONSTRAINT "document_lines_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "document_lines" ADD CONSTRAINT "document_lines_inventory_item_id_inventory_items_id_fk" FOREIGN KEY ("inventory_item_id") REFERENCES "public"."inventory_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "documents" ADD CONSTRAINT "documents_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -227,6 +237,7 @@ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY
 ALTER TABLE "tax_params" ADD CONSTRAINT "tax_params_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "mapping_customer_bank" ON "bank_mappings" USING btree ("customer_id","bank_name");--> statement-breakpoint
 CREATE INDEX "txn_customer_date" ON "bank_transactions" USING btree ("customer_id","date");--> statement-breakpoint
+CREATE UNIQUE INDEX "receipt_customer_quarter" ON "doc_receipts" USING btree ("customer_id","quarter_key");--> statement-breakpoint
 CREATE INDEX "doc_customer_date" ON "documents" USING btree ("customer_id","date");--> statement-breakpoint
 CREATE UNIQUE INDEX "doc_unique_invoice" ON "documents" USING btree ("customer_id","kind","seller_tax_code","series","number") WHERE kind in ('sale','purchase');--> statement-breakpoint
 CREATE UNIQUE INDEX "email_once" ON "email_logs" USING btree ("customer_id","period_key","seq");--> statement-breakpoint
