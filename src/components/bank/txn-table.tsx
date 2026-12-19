@@ -25,6 +25,7 @@ export function TxnTable({ customerId, rows, groups, categories, locked }: { cus
         const ok = confirm(`Có thể đã có hóa đơn cho các khoản này:\n\n${r.matches!.join("\n")}\n\nVẫn đưa vào sổ doanh thu? (có thể bị tính trùng doanh thu)`);
         if (ok) { const r2 = await txnAction(customerId, op, ids, { ...opts, confirmed: true }); if ("error" in r2 && r2.error) setMsg(r2.error); }
       }
+      if (ids === sel) setSel([]); // thao tác hàng loạt xong thì bỏ chọn, tránh áp nhầm cho lần sau
       router.refresh();
     });
   }

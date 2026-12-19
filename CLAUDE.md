@@ -2,8 +2,7 @@
 
 Web ứng dụng kế toán cho hộ kinh doanh (HKD).
 
-> **Trạng thái:** Khởi tạo. Chưa có đặc tả — mọi thư mục đang để rỗng.
-> Chưa chọn tech stack. Không tự ý scaffold framework hay viết code nghiệp vụ khi chưa có đặc tả trong `docs/specs/`.
+> **Trạng thái:** Bản MVP chạy được (nhánh `ketoanhkd-mvp`). Thiết kế đã duyệt: `docs/superpowers/specs/2026-12-20-ketoanhkd-design.md`; kế hoạch: `docs/superpowers/plans/2026-12-20-ketoanhkd.md`.
 
 ## Cấu trúc thư mục
 
