@@ -36,3 +36,4 @@ export function getDb(): Promise<DB> {
 }
 
 export { schema };
+export type { PeriodStatus } from "./schema";
