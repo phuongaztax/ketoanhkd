@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { requireCustomer } from "@/lib/auth";
+import { getCustomer } from "@/lib/customers-service";
+import { getLedgers } from "@/lib/ledger-service";
+import { periodOptions, selectedPeriod } from "@/lib/period-options";
+import { PeriodSelect } from "@/components/customer-tabs";
+import { buildDocs } from "@/lib/export/ledger-docs";
+import { DocView } from "@/components/ledger/doc-view";
+import { fmtMoney } from "@/lib/ui/format";
+
+export default async function BooksPage({ params, searchParams }: PageProps<"/khach-hang/[id]/so-sach">) {
+  const id = Number((await params).id);
+  await requireCustomer(id);
+  const sp = await searchParams;
+  const c = (await getCustomer(id))!;
+  const period = selectedPeriod(c.filingFrequency, sp.ky);
+  const bundle = await getLedgers(id, period.key);
+  const docs = buildDocs(bundle);
+  const pick = typeof sp.so === "string" ? sp.so : docs[0]?.sheet;
+  const doc = docs.find((d) => d.sheet === pick) ?? docs[0];
+  const r = bundle.result;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <PeriodSelect options={periodOptions(c.filingFrequency).map((p) => ({ key: p.key, label: p.label }))} value={period.key} />
+        <span className="text-sm text-muted">GTGT <b className="font-mono text-ink">{fmtMoney(r.vatTotal)}</b> · TNCN <b className="font-mono text-ink">{fmtMoney(r.pitTotal)}</b> · Tổng thuế <b className="font-mono text-brand">{fmtMoney(r.taxTotal)}</b></span>
+        <div className="ml-auto flex gap-2">
+          <a className="btn" href={`/api/xuat/${id}/${period.key}`}>⬇ Xuất Excel (tất cả sổ)</a>
+          <a className="btn btn-primary" href={`/in/${id}/${period.key}`} target="_blank" rel="noreferrer">🖨 In / Lưu PDF</a>
+        </div>
+      </div>
+      {r.warnings.map((w) => <p key={w} className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">⚠ {w}</p>)}
+      <nav className="flex flex-wrap gap-1 border-b border-line">
+        {docs.map((d) => (
+          <Link key={d.sheet} href={`/khach-hang/${id}/so-sach?ky=${period.key}&so=${encodeURIComponent(d.sheet)}`}
+            className={`tab ${d.sheet === doc?.sheet ? "tab-active" : ""}`}>{d.sheet}{d.draft ? " *" : ""}</Link>
+        ))}
+      </nav>
+      <div className="overflow-x-auto rounded-lg border border-line bg-paper p-4">{doc && <DocView doc={doc} />}</div>
+      <p className="text-xs text-muted">* Tờ khai có bố cục mô phỏng; số liệu được tính theo tham số thuế hiệu lực ngày {bundle.period.end.split("-").reverse().join("/")}.</p>
+    </div>
+  );
+}
