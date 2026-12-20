@@ -6,7 +6,7 @@ const sans = Be_Vietnam_Pro({ variable: "--font-be-vietnam", subsets: ["vietname
 const mono = JetBrains_Mono({ variable: "--font-mono-num", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sổ HKD — Kế toán hộ kinh doanh",
+  title: "KT HKD — Phần mềm kế toán hộ kinh doanh",
   description: "Phần mềm nội bộ làm sổ sách và khai thuế cho hộ kinh doanh",
 };
 

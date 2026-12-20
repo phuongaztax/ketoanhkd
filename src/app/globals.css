@@ -3,39 +3,47 @@
 @theme {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-num), ui-monospace, monospace;
-  --color-paper: #f6f4ef;
-  --color-ink: #1d2a26;
-  --color-muted: #66736e;
-  --color-line: #ddd8cc;
-  --color-brand: #1f5f4a;
-  --color-brand-dark: #164636;
-  --color-brand-soft: #e3efe9;
+  /* Bảng màu lấy từ logo KT HKD */
+  --color-paper: #f3f5fa;
+  --color-ink: #16203a;
+  --color-muted: #5d6680;
+  --color-line: #dde2ee;
+  --color-brand: #0a2fab;
+  --color-brand-dark: #08237f;
+  --color-brand-soft: #e7ecfb;
+  --color-accent: #fe7401;
+  --color-accent-soft: #fff1e4;
+  --color-wood: #6f2f08;
   --color-warn: #a35a00;
   --color-warn-soft: #fbf0dc;
-  --color-danger: #a8322d;
-  --color-danger-soft: #f8e3e1;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
 }
 
 html, body { background: var(--color-paper); color: var(--color-ink); }
+::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
 
 @layer components {
-  .card { @apply rounded-lg border border-line bg-white; }
-  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper disabled:opacity-50 cursor-pointer; }
-  .btn-primary { @apply border-brand bg-brand text-white hover:bg-brand-dark; }
-  .btn-danger { @apply border-danger text-danger hover:bg-danger-soft; }
-  .btn-sm { @apply px-2 py-1 text-xs; }
-  .input { @apply w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+  .card { @apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(10_47_171/0.04)]; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent; }
+  .btn-primary { @apply border-brand bg-brand text-white hover:bg-brand-dark hover:text-white; }
+  .btn-danger { @apply border-danger/40 text-danger hover:border-danger hover:bg-danger-soft hover:text-danger; }
+  .btn-sm { @apply px-2.5 py-1 text-xs; }
+  .input { @apply w-full rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none transition-shadow focus:border-brand focus:ring-3 focus:ring-brand/15; }
   .label { @apply mb-1 block text-xs font-medium text-muted; }
   .tbl { @apply w-full border-collapse text-sm; }
-  .tbl th { @apply border-b border-line bg-paper px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted; }
+  .tbl th { @apply border-b border-line bg-brand-soft/60 px-3 py-2 text-left text-xs font-semibold text-brand-dark; }
   .tbl td { @apply border-b border-line px-3 py-2 align-top; }
+  .tbl tbody tr:hover td { @apply bg-paper/70; }
   .tbl tr:last-child td { @apply border-b-0; }
   .num { @apply text-right font-mono tabular-nums whitespace-nowrap; }
   .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
-  .h1 { @apply text-xl font-semibold tracking-tight; }
-  .h2 { @apply text-base font-semibold; }
-  .tab { @apply border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted hover:text-ink; }
-  .tab-active { @apply border-brand text-brand; }
+  .h1 { @apply text-xl font-bold tracking-tight text-ink; }
+  .h2 { @apply text-base font-semibold text-ink; }
+  .tab { @apply -mb-px border-b-[3px] border-transparent px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:text-brand; }
+  .tab-active { @apply border-accent text-brand; }
+  .nav-link { @apply relative flex h-full items-center px-3.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent; }
+  .nav-link-active { @apply bg-white/10 text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-accent; }
 }
 
 @media print {

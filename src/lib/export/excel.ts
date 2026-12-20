@@ -74,7 +74,7 @@ function writeDoc(wb: ExcelJS.Workbook, d: LedgerDoc) {
 /** Workbook gồm các sổ và tờ khai của kỳ, đúng phương pháp tính thuế của khách. */
 export function buildLedgerWorkbook(b: LedgerBundle): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Sổ HKD";
+  wb.creator = "KT HKD";
   for (const d of buildDocs(b)) writeDoc(wb, d);
   return wb;
 }

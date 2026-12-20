@@ -17,7 +17,7 @@ export async function requestPasswordReset(email: string, baseUrl: string, send:
   const link = `${baseUrl.replace(/\/$/, "")}/dat-lai-mat-khau?token=${token}`;
   await send({
     to: [u.email],
-    subject: "Đặt lại mật khẩu Sổ HKD",
+    subject: "Đặt lại mật khẩu KT HKD",
     text: `Chào ${u.name},\n\nCó yêu cầu đặt lại mật khẩu cho tài khoản ${u.email}. Mở liên kết sau trong vòng 1 giờ để đặt mật khẩu mới:\n\n${link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
   });
 }
