@@ -39,7 +39,7 @@ export default async function DocumentsPage({ params, searchParams }: PageProps<
         <PeriodSelect options={periodOptions(c.filingFrequency).map((p) => ({ key: p.key, label: p.label }))} value={period.key} />
         <span className="text-sm text-muted">Doanh thu: <b className="font-mono text-ink">{fmtMoney(rev)}</b> · Chi: <b className="font-mono text-ink">{fmtMoney(exp)}</b></span>
       </div>
-      {locked ? <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">{period.label} đã "Đã xong" và bị khóa — không thêm/sửa chứng từ được.</p> : <ImportPanel customerId={id} options={await docOptions(id)} />}
+      {locked ? <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">{period.label} đã &ldquo;Đã xong&rdquo; và bị khóa — không thêm/sửa chứng từ được.</p> : <ImportPanel customerId={id} options={await docOptions(id)} />}
 
       <section className="card overflow-hidden">
         <div className="flex gap-1 border-b border-line px-3">

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, schema as s, type PeriodStatus } from "@/db";
-import { requireAdmin, requireCustomer, requireUser } from "@/lib/auth";
+import { requireAdmin, requireCustomer } from "@/lib/auth";
 import { audit } from "@/lib/access";
 import { safe, str, int } from "@/lib/action-utils";
 import { ensurePeriod, markReceived, setPeriodStatus } from "@/lib/periods-service";

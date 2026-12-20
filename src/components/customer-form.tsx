@@ -7,14 +7,16 @@ import { TaxChoice } from "@/components/tax-choice";
 
 type Customer = typeof schema.customers.$inferSelect;
 
+/** Ô nhập có nhãn; khai báo ngoài component để không bị tạo lại (và mất dữ liệu đang gõ) mỗi lần render. */
+function F({ label, children, span }: { label: string; children: React.ReactNode; span?: boolean }) {
+  return <div className={span ? "col-span-2" : ""}><label className="label">{label}</label>{children}</div>;
+}
+
 export function CustomerForm({ action, customer, staff, isAdmin, params }: {
   action: (p: ActionResult, f: FormData) => Promise<ActionResult>;
   customer?: Customer; staff: { id: number; name: string }[]; isAdmin: boolean; params: TaxParams;
 }) {
   const c = customer;
-  const F = ({ label, children, span }: { label: string; children: React.ReactNode; span?: boolean }) => (
-    <div className={span ? "col-span-2" : ""}><label className="label">{label}</label>{children}</div>
-  );
   return (
     <ActionForm action={action} className="space-y-6">
       {c && <input type="hidden" name="id" value={c.id} />}

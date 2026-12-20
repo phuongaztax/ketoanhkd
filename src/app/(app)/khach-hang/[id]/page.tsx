@@ -84,7 +84,7 @@ export default async function OverviewPage({ params, searchParams }: PageProps<"
 
         <section className="card p-5">
           <h2 className="h2 mb-1">Chứng từ theo quý</h2>
-          <p className="mb-3 text-xs text-muted">Đánh dấu "Đã nhận" sẽ dừng các email nhắc còn lại của quý đó. {c.remindersEnabled ? "" : "Email nhắc đang TẮT cho khách này."}</p>
+          <p className="mb-3 text-xs text-muted">Đánh dấu &ldquo;Đã nhận&rdquo; sẽ dừng các email nhắc còn lại của quý đó. {c.remindersEnabled ? "" : "Email nhắc đang TẮT cho khách này."}</p>
           <table className="tbl">
             <tbody>
               {quarters.map((q) => {
