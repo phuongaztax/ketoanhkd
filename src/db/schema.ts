@@ -35,6 +35,8 @@ export const customers = pgTable("customers", {
   emails: text("emails").array().notNull().default([]),
   assignedUserId: integer("assigned_user_id").references(() => users.id),
   taxMethod: text("tax_method", { enum: ["exempt", "ratio", "income"] }).notNull().default("ratio"),
+  /** Nhóm hộ theo doanh thu năm: 1 ≤ ngưỡng, 2 đến 3 tỷ, 3 đến 50 tỷ, 4 trên 50 tỷ (xem lib/tax/household) */
+  revenueGroup: integer("revenue_group").notNull().default(2),
   filingFrequency: text("filing_frequency", { enum: ["month", "quarter", "year"] }).notNull().default("quarter"),
   industryGroups: text("industry_groups").array().notNull().default([]),
   expectedAnnualRevenue: money("expected_annual_revenue").notNull().default(0),

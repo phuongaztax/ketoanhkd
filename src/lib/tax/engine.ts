@@ -1,5 +1,6 @@
 import type { TaxParams, IndustryGroup } from "./types";
 import { addDays, type PeriodRange } from "./periods";
+import { incomeBandForGroup } from "./household";
 
 export type TaxMethod = "exempt" | "ratio" | "income";
 
@@ -34,6 +35,8 @@ export type EngineInput = {
     taxMethod: TaxMethod;
     industryGroups: string[];
     expectedAnnualRevenue: number;
+    /** Nhóm hộ 1–4; có thì bậc thuế suất PP thu nhập lấy theo nhóm, không thì theo doanh thu dự kiến. */
+    revenueGroup?: number;
     openingDate: string;
     openingCash: number;
     openingRevenueByGroup: Record<string, number>;
@@ -313,7 +316,9 @@ export function computeLedgers(input: EngineInput, params: TaxParams): LedgerRes
   const costs = buildCosts(input, params);
   const costTotal = costs.reduce((a, c) => a + c.amount, 0);
   const diff = revenue - costTotal;
-  const band = incomeRate(params, customer.expectedAnnualRevenue);
+  const band = customer.revenueGroup && customer.revenueGroup >= 2
+    ? incomeBandForGroup(params, customer.revenueGroup)
+    : incomeRate(params, customer.expectedAnnualRevenue);
   const pit = Math.round(Math.max(0, diff) * band.rate);
   const vatTotal = groups.reduce((a, g) => a + g.vat, 0);
   const uncategorized = input.docs.filter((d) => d.direction === "expense" && !d.costCategory && d.date >= period.start && d.date <= period.end);

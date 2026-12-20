@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { schema as s, type DB } from "./index";
 import { defaultTaxParams } from "../lib/tax/default-params";
+import { groupFromRevenue } from "../lib/tax/household";
 import { loadSample } from "../lib/sample/load-sample";
 import { periodRange, freqKind, type Frequency } from "../lib/tax/periods";
 
@@ -74,6 +75,7 @@ export async function seedDatabase(db: DB) {
       ownerName: { KH01: "Nguyễn Văn An", KH02: "Lê Thị Cúc", KH03: "Phạm Minh Phát" }[c.code],
       emails: [`${c.code.toLowerCase()}@example.com`], phone: "0912345678",
       assignedUserId: assignee[c.code], taxMethod: c.method, filingFrequency: freq,
+      revenueGroup: c.method === "exempt" ? 1 : c.method === "ratio" ? 2 : Math.max(2, groupFromRevenue(defaultTaxParams, c.expectedAnnual)),
       industryGroups: c.code === "KH02" ? ["N4", "N1"] : [c.group],
       expectedAnnualRevenue: c.expectedAnnual, openingDate: "2026-09-30",
       openingCash: isKH03 ? sample.kh03Opening.cash : 0, openingRevenueByGroup,

@@ -7,7 +7,7 @@ export function CustomerTabs({ id }: { id: number }) {
   const sp = useSearchParams();
   const q = sp.get("ky") ? `?ky=${sp.get("ky")}` : "";
   const tabs = [
-    ["", "Tổng quan"], ["/hoa-don", "Chứng từ"], ["/sao-ke", "Sao kê"], ["/so-sach", "Sổ sách & tờ khai"], ["/thong-tin", "Thông tin"],
+    ["", "Tổng quan"], ["/hoa-don", "Chứng từ"], ["/doanh-thu", "Doanh thu tiền mặt"], ["/sao-ke", "Sao kê"], ["/so-sach", "Sổ sách & tờ khai"], ["/thong-tin", "Thông tin"],
   ] as const;
   const base = `/khach-hang/${id}`;
   return (

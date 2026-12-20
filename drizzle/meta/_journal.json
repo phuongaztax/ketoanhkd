@@ -15,6 +15,13 @@
       "when": 1797710187800,
       "tag": "0001_s3a_password_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797737744938,
+      "tag": "0002_household_group",
+      "breakpoints": true
     }
   ]
 }

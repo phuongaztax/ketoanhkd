@@ -50,7 +50,7 @@ export async function getLedgers(customerId: number, periodKey: string): Promise
   const result = computeLedgers({
     customer: {
       taxMethod: customer.taxMethod, industryGroups: customer.industryGroups,
-      expectedAnnualRevenue: customer.expectedAnnualRevenue, openingDate: customer.openingDate,
+      expectedAnnualRevenue: customer.expectedAnnualRevenue, revenueGroup: customer.revenueGroup, openingDate: customer.openingDate,
       openingCash: customer.openingCash, openingRevenueByGroup: customer.openingRevenueByGroup,
     },
     banks: banks.map((b) => ({ id: b.id, code: b.code, bankName: b.bankName, openingBalance: b.openingBalance })),

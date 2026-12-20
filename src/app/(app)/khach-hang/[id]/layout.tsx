@@ -19,7 +19,7 @@ export default async function CustomerLayout({ children, params }: LayoutProps<"
           <h1 className="h1">{c.name}</h1>
           <span className="font-mono text-sm text-muted">MST {c.taxCode} · {c.code}</span>
         </div>
-        <p className="text-sm text-muted">{METHOD_LABEL[c.taxMethod]} · khai theo {FREQ_LABEL[c.filingFrequency].toLowerCase()} · nhóm ngành {c.industryGroups.join(", ")}</p>
+        <p className="text-sm text-muted">Nhóm hộ {c.revenueGroup} · {METHOD_LABEL[c.taxMethod]} · khai theo {FREQ_LABEL[c.filingFrequency].toLowerCase()} · nhóm ngành {c.industryGroups.join(", ")}</p>
       </div>
       <Suspense><CustomerTabs id={id} /></Suspense>
       {children}

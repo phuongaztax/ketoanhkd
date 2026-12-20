@@ -1,7 +1,9 @@
 import { ActionForm, type ActionResult } from "@/components/action-form";
 import type { schema } from "@/db";
 import type { TaxParams } from "@/lib/tax/types";
-import { METHOD_LABEL, FREQ_LABEL } from "@/lib/ui/format";
+import { FREQ_LABEL } from "@/lib/ui/format";
+import { householdGroups } from "@/lib/tax/household";
+import { TaxChoice } from "@/components/tax-choice";
 
 type Customer = typeof schema.customers.$inferSelect;
 
@@ -31,19 +33,16 @@ export function CustomerForm({ action, customer, staff, isAdmin, params }: {
       </section>
 
       <section className="card p-5">
-        <h2 className="h2 mb-4">Thông số thuế</h2>
-        <div className="grid grid-cols-4 gap-4">
-          <F label="Phương pháp">
-            <select className="input" name="taxMethod" defaultValue={c?.taxMethod ?? "ratio"}>
-              {Object.entries(METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </F>
+        <h2 className="h2 mb-1">Nhóm hộ, phương pháp thuế và sổ kế toán</h2>
+        <p className="mb-4 text-xs text-muted">Chọn nhóm theo doanh thu năm; phần mềm tự xác định phương pháp thuế và bộ sổ cần lập theo TT 152/2025.</p>
+        <TaxChoice groups={householdGroups(params)} initialGroup={c?.revenueGroup ?? 2} initialMethod={c?.taxMethod ?? "ratio"} />
+        <div className="mt-4 grid grid-cols-4 gap-4">
           <F label="Kỳ khai">
             <select className="input" name="filingFrequency" defaultValue={c?.filingFrequency ?? "quarter"}>
               {Object.entries(FREQ_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </F>
-          <F label="Doanh thu năm dự kiến (để xếp bậc thuế suất PP thu nhập)" span><input className="input num" name="expectedAnnualRevenue" defaultValue={c?.expectedAnnualRevenue ?? 0} /></F>
+          <F label="Doanh thu năm dự kiến (tham khảo)" span><input className="input num" name="expectedAnnualRevenue" defaultValue={c?.expectedAnnualRevenue ?? 0} /></F>
           <div className="col-span-4">
             <label className="label">Nhóm ngành nghề * (nhóm đầu tiên được chọn là nhóm mặc định)</label>
             <div className="grid grid-cols-2 gap-2">

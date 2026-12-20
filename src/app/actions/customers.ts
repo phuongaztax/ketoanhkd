@@ -10,6 +10,7 @@ import { ensurePeriod, markReceived, setPeriodStatus } from "@/lib/periods-servi
 import { periodStatuses } from "@/db/schema";
 import type { ActionResult } from "@/components/action-form";
 import { guardCustomerSettings, guardOpeningChange } from "@/lib/settings-guard";
+import { validateTaxChoice } from "@/lib/tax/household";
 
 const TAX_METHODS = ["exempt", "ratio", "income"] as const;
 const FREQS = ["month", "quarter", "year"] as const;
@@ -24,6 +25,8 @@ function readCustomer(f: FormData, isAdmin: boolean) {
   const taxMethod = str(f, "taxMethod") as (typeof TAX_METHODS)[number];
   const filingFrequency = str(f, "filingFrequency") as (typeof FREQS)[number];
   if (!TAX_METHODS.includes(taxMethod)) throw new Error("Phương pháp thuế không hợp lệ");
+  const revenueGroup = int(f, "revenueGroup");
+  validateTaxChoice(revenueGroup, taxMethod);
   if (!FREQS.includes(filingFrequency)) throw new Error("Kỳ khai không hợp lệ");
   const taxCode = str(f, "taxCode");
   if (!/^\d{10}(-\d{3})?$|^\d{12}$/.test(taxCode)) throw new Error("MST phải gồm 10 số (hoặc 10 số-3 số) hoặc 12 số (CCCD).");
@@ -35,7 +38,7 @@ function readCustomer(f: FormData, isAdmin: boolean) {
   const data = {
     name: str(f, "name"), taxCode, ownerName: str(f, "ownerName") || null, address: str(f, "address") || null,
     businessLocation: str(f, "businessLocation") || null, phone: str(f, "phone") || null, emails,
-    taxMethod, filingFrequency, industryGroups: groups,
+    taxMethod, revenueGroup, filingFrequency, industryGroups: groups,
     expectedAnnualRevenue: int(f, "expectedAnnualRevenue"),
     openingDate: str(f, "openingDate") || "2025-12-31",
     openingCash: int(f, "openingCash"), openingRevenueByGroup,

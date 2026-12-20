@@ -23,6 +23,7 @@ export async function guardCustomerSettings(customerId: number, before: Customer
     if (k in after && !eqFn(before[k], after[k] as Customer[K])) changed.push(label);
   };
   cmp("taxMethod", "phương pháp thuế");
+  cmp("revenueGroup", "nhóm hộ");
   cmp("filingFrequency", "kỳ khai");
   cmp("industryGroups", "nhóm ngành", (a, b) => sameSet(a, b));
   cmp("expectedAnnualRevenue", "doanh thu dự kiến năm");
