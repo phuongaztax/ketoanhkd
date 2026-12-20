@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { listCustomers } from "@/lib/customers-service";
 import { getLedgers } from "@/lib/ledger-service";
 import { buildDocs } from "@/lib/export/ledger-docs";
+import { COVER_SHEET } from "@/lib/export/cover";
 import { METHOD_LABEL, STATUS_LABEL, STATUS_CLASS, fmtMoney } from "@/lib/ui/format";
 import { todayVN, periodRange } from "@/lib/tax/periods";
 import { currentFilingPeriod } from "@/lib/periods-service";
@@ -52,6 +53,7 @@ export default async function LedgerHubPage({ searchParams }: PageProps<"/so-ke-
               <span className="ml-auto text-sm text-muted">GTGT <b className="font-mono text-ink">{fmtMoney(result.vatTotal)}</b> · TNCN <b className="font-mono text-ink">{fmtMoney(result.pitTotal)}</b> · Tổng <b className="font-mono text-brand">{fmtMoney(result.taxTotal)}</b></span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Link className="btn btn-sm" href={`/khach-hang/${r.id}/so-sach?ky=${r.periodKey}&so=${COVER_SHEET}`}>📘 Bìa sổ</Link>
               {docs.map((d) => (
                 <Link key={d.sheet} title={d.title} className="btn btn-sm"
                   href={`/khach-hang/${r.id}/so-sach?ky=${r.periodKey}&so=${encodeURIComponent(d.sheet)}`}>
