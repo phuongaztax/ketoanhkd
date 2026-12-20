@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+data
+.superpowers
+.claude
+.env
+.env.*
+tests
+coverage
+*.tsbuildinfo

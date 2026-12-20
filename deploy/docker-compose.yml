@@ -1,0 +1,65 @@
+# KT HKD trên VPS azvps (thư mục /opt/ketoanhkd): PostgreSQL riêng + web Next.js + hẹn giờ email nhắc.
+# Bí mật ở /opt/ketoanhkd/.env (chmod 600, không commit): POSTGRES_PASSWORD, CRON_SECRET, SMTP_*, AI_GATEWAY_API_KEY.
+# Web chỉ mở 127.0.0.1:8098 → Caddy dùng chung (/opt/caddy, giữ 80/443) chuyển kthkd.ketoan.net.vn vào đây.
+# Bảng được tạo tự động bằng migration khi web khởi động.
+# KHÔNG chạy "docker compose down -v" (xóa sạch dữ liệu).
+name: ketoanhkd
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ketoanhkd-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ketoanhkd
+      POSTGRES_DB: ketoanhkd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ketoanhkd-pgdata:/var/lib/postgresql/data
+    # Chỉ mở trong máy (sao lưu / nạp dữ liệu qua đường hầm SSH)
+    ports:
+      - "127.0.0.1:5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ketoanhkd -d ketoanhkd"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 200m
+
+  web:
+    image: ketoanhkd-web:latest
+    container_name: ketoanhkd-web
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://ketoanhkd:${POSTGRES_PASSWORD}@db:5432/ketoanhkd
+      APP_URL: https://kthkd.ketoan.net.vn
+      CRON_SECRET: ${CRON_SECRET:?Thiếu CRON_SECRET trong .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8098}:3000"
+    mem_limit: 400m
+
+  # Gọi gửi email nhắc mỗi ngày 8:00 giờ VN (01:00 UTC)
+  cron:
+    image: alpine:3.20
+    container_name: ketoanhkd-cron
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    command: >
+      sh -c 'apk add --no-cache curl >/dev/null &&
+      echo "0 1 * * * curl -fsS -H \"Authorization: Bearer $$CRON_SECRET\" http://web:3000/api/cron/reminders" > /etc/crontabs/root &&
+      crond -f -l 8'
+    mem_limit: 30m
+
+volumes:
+  ketoanhkd-pgdata:
+    name: ketoanhkd-pgdata
