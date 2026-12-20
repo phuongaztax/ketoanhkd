@@ -5,7 +5,7 @@ Trang chạy: https://kthkd.ketoan.net.vn. VPS dùng chung với các ứng dụ
 | Thành phần | Vị trí |
 |---|---|
 | Thư mục ứng dụng | `/opt/ketoanhkd` (`docker-compose.yml`, `.env` chmod 600) |
-| Container | `ketoanhkd-web` (127.0.0.1:8098), `ketoanhkd-db` (Postgres 17, 127.0.0.1:5435), `ketoanhkd-cron` |
+| Container | `ketoanhkd-web` (127.0.0.1:8098), `ketoanhkd-db` (Postgres 17, 127.0.0.1:5435), `ketoanhkd-cron`, `ketoanhkd-backup` |
 | Dữ liệu | volume `ketoanhkd-pgdata` — **không** chạy `docker compose down -v` |
 | HTTPS | Caddy dùng chung `/opt/caddy/Caddyfile`, khối `kthkd.ketoan.net.vn` |
 | Email nhắc | `ketoanhkd-cron` gọi `/api/cron/reminders` lúc 8:00 giờ VN mỗi ngày |
@@ -39,8 +39,29 @@ AI_GATEWAY_API_KEY=...
 
 Chưa có `SMTP_HOST` thì email nhắc chỉ ghi nhật ký, không gửi.
 
-## Sao lưu
+## Sao lưu tự động
+
+Container `ketoanhkd-backup` (script `sao-luu.sh`) sao lưu CSDL:
+
+- Ngay khi khởi động và vào **00:00, 06:00, 12:00, 18:00** giờ VN → mất tối đa 6 giờ dữ liệu nếu có sự cố.
+- Mỗi bản được đọc thử trước khi giữ; bản hỏng bị bỏ và ghi `LỖI` vào log.
+- `backups/ngay/`: giữ 30 ngày. `backups/thang/`: bản đầu mỗi tháng, giữ 13 tháng.
+- `backups/lan-cuoi-thanh-cong.txt`: thời điểm sao lưu thành công gần nhất.
+
+Kiểm tra: `docker logs ketoanhkd-backup --tail 5` và `cat /opt/ketoanhkd/backups/lan-cuoi-thanh-cong.txt`.
+
+Sao lưu ngay (vd. trước khi cập nhật): `docker restart ketoanhkd-backup`.
+
+Tải một bản về máy:
 
 ```bash
-ssh -i ~/.ssh/kthkd_vps root@42.96.2.64 'docker exec ketoanhkd-db pg_dump -U ketoanhkd ketoanhkd | gzip' > ketoanhkd-$(date +%F).sql.gz
+scp -i ~/.ssh/kthkd_vps root@42.96.2.64:/opt/ketoanhkd/backups/ngay/ketoanhkd_YYYYMMDD-HHMM.dump .
 ```
+
+## Khôi phục
+
+```bash
+cd /opt/ketoanhkd && sh khoi-phuc.sh backups/ngay/ketoanhkd_YYYYMMDD-HHMM.dump
+```
+
+Script kiểm tra file, hỏi xác nhận (gõ `CO`), tự sao lưu hiện trạng vào `backups/truoc-khoi-phuc-*.dump`, dừng web, khôi phục rồi bật lại web.

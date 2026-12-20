@@ -16,6 +16,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - ketoanhkd-pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
     # Chỉ mở trong máy (sao lưu / nạp dữ liệu qua đường hầm SSH)
     ports:
       - "127.0.0.1:5435:5432"
@@ -59,6 +60,25 @@ services:
       echo "0 1 * * * curl -fsS -H \"Authorization: Bearer $$CRON_SECRET\" http://web:3000/api/cron/reminders" > /etc/crontabs/root &&
       crond -f -l 8'
     mem_limit: 30m
+
+  # Sao lưu tự động mỗi 6 giờ vào /opt/ketoanhkd/backups (xem sao-luu.sh, khôi phục: khoi-phuc.sh)
+  backup:
+    image: postgres:17-alpine
+    container_name: ketoanhkd-backup
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: ketoanhkd
+      PGDATABASE: ketoanhkd
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./backups:/backups
+      - ./sao-luu.sh:/sao-luu.sh:ro
+    entrypoint: ["sh", "/sao-luu.sh"]
+    mem_limit: 100m
 
 volumes:
   ketoanhkd-pgdata:
