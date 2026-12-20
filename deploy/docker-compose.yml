@@ -80,6 +80,21 @@ services:
     entrypoint: ["sh", "/sao-luu.sh"]
     mem_limit: 100m
 
+  # Đẩy bản sao lưu lên Google Drive (xem day-len-drive.sh). Khóa Google ở ./rclone/rclone.conf (chmod 600).
+  offsite:
+    image: rclone/rclone:1
+    container_name: ketoanhkd-offsite
+    restart: unless-stopped
+    depends_on: [backup]
+    environment:
+      RCLONE_CONFIG: /config/rclone.conf
+    volumes:
+      - ./backups:/backups:ro
+      - ./rclone:/config
+      - ./day-len-drive.sh:/day-len-drive.sh:ro
+    entrypoint: ["sh", "/day-len-drive.sh"]
+    mem_limit: 100m
+
 volumes:
   ketoanhkd-pgdata:
     name: ketoanhkd-pgdata

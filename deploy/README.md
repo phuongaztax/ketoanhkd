@@ -5,7 +5,7 @@ Trang chạy: https://kthkd.ketoan.net.vn. VPS dùng chung với các ứng dụ
 | Thành phần | Vị trí |
 |---|---|
 | Thư mục ứng dụng | `/opt/ketoanhkd` (`docker-compose.yml`, `.env` chmod 600) |
-| Container | `ketoanhkd-web` (127.0.0.1:8098), `ketoanhkd-db` (Postgres 17, 127.0.0.1:5435), `ketoanhkd-cron`, `ketoanhkd-backup` |
+| Container | `ketoanhkd-web` (127.0.0.1:8098), `ketoanhkd-db` (Postgres 17, 127.0.0.1:5435), `ketoanhkd-cron`, `ketoanhkd-backup`, `ketoanhkd-offsite` |
 | Dữ liệu | volume `ketoanhkd-pgdata` — **không** chạy `docker compose down -v` |
 | HTTPS | Caddy dùng chung `/opt/caddy/Caddyfile`, khối `kthkd.ketoan.net.vn` |
 | Email nhắc | `ketoanhkd-cron` gọi `/api/cron/reminders` lúc 8:00 giờ VN mỗi ngày |
@@ -57,6 +57,21 @@ Tải một bản về máy:
 ```bash
 scp -i ~/.ssh/kthkd_vps root@42.96.2.64:/opt/ketoanhkd/backups/ngay/ketoanhkd_YYYYMMDD-HHMM.dump .
 ```
+
+## Bản sao ngoài VPS — Google Drive
+
+Container `ketoanhkd-offsite` (script `day-len-drive.sh`, rclone) đẩy `backups/ngay`, `backups/thang` lên thư mục
+**KTHKD-SaoLuu** trong Google Drive lúc 00:30, 06:30, 12:30, 18:30 giờ VN.
+
+- Dùng `copy` (không `sync`): xóa trên VPS không làm mất bản trên Drive. Drive giữ bản 6 giờ 90 ngày, bản tháng giữ mãi.
+- Khóa Google ở `/opt/ketoanhkd/rclone/rclone.conf` (chmod 600), quyền `drive.file`: chỉ thấy file rclone tạo.
+- Kiểm tra: `docker logs ketoanhkd-offsite --tail 5`, `cat /opt/ketoanhkd/rclone/lan-cuoi-day-len.txt`.
+- Nếu log báo lỗi xác thực (khóa hết hạn/bị thu hồi): trên máy cá nhân chạy
+  `rclone authorize drive <cấu hình base64url {"scope":"drive.file"}>`, ghi khóa mới vào `rclone.conf`, rồi `docker restart ketoanhkd-offsite`.
+- **Trước 01/04/2027**: client_id dùng chung của rclone bị giới hạn mạnh — tạo client_id riêng
+  (https://rclone.org/drive/#making-your-own-client-id), thêm `client_id`/`client_secret` vào `rclone.conf` rồi cấp quyền lại.
+
+Khôi phục từ Drive: tải file `.dump` trong thư mục KTHKD-SaoLuu về, chép vào `/opt/ketoanhkd/backups/ngay/` rồi chạy `khoi-phuc.sh`.
 
 ## Khôi phục
 
