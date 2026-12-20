@@ -53,6 +53,7 @@ export async function setPeriodStatus(user: User, periodId: number, status: Peri
   const db = await getDb();
   const [p] = await db.select().from(s.periods).where(eq(s.periods.id, periodId));
   if (!p) throw new Error("Không tìm thấy kỳ");
+  if (status === "da_xong" && p.status !== "da_xong" && user.role !== "admin") throw new Error("Chỉ quản trị được khóa sổ (chuyển kỳ sang \"Đã xong\").");
   if (p.status === "da_xong" && status !== "da_xong") {
     if (user.role !== "admin") throw new Error("Chỉ quản trị được mở lại kỳ đã xong.");
     if (!reason?.trim()) throw new Error("Phải ghi lý do khi mở lại kỳ đã xong.");
@@ -65,6 +66,46 @@ export async function setPeriodStatus(user: User, periodId: number, status: Peri
     if (ORDER[status] >= 1) await db.insert(s.docReceipts).values({ customerId: p.customerId, quarterKey: p.key, receivedBy: user.id }).onConflictDoNothing();
     else await db.delete(s.docReceipts).where(and(eq(s.docReceipts.customerId, p.customerId), eq(s.docReceipts.quarterKey, p.key)));
   }
+}
+
+export type PeriodRef = { customerId: number; periodKey: string };
+
+async function resolvePeriods(items: PeriodRef[]): Promise<Period[]> {
+  const db = await getDb();
+  const out: Period[] = [];
+  for (const it of items) {
+    const [c] = await db.select().from(s.customers).where(eq(s.customers.id, it.customerId));
+    if (!c) throw new Error("Không tìm thấy khách hàng.");
+    const r = parseKey(it.periodKey);
+    if (periodOfDate(c.filingFrequency, r.start).key !== r.key) throw new Error(`Kỳ ${r.label} không khớp kỳ khai của ${c.name}.`);
+    out.push(await ensurePeriod(c.id, r.key));
+  }
+  return out;
+}
+
+/** Khóa sổ hàng loạt (chuyển sang "Đã xong"). Trả về số kỳ vừa khóa (bỏ qua kỳ đã khóa sẵn). */
+export async function lockPeriods(user: User, items: PeriodRef[]): Promise<number> {
+  if (user.role !== "admin") throw new Error("Chỉ quản trị được khóa sổ.");
+  let n = 0;
+  for (const p of await resolvePeriods(items)) {
+    if (p.status === "da_xong") continue;
+    await setPeriodStatus(user, p.id, "da_xong");
+    n++;
+  }
+  return n;
+}
+
+/** Mở lại hàng loạt các kỳ đã khóa về "Đang làm"; bắt buộc lý do. Trả về số kỳ đã mở. */
+export async function reopenPeriods(user: User, items: PeriodRef[], reason: string): Promise<number> {
+  if (user.role !== "admin") throw new Error("Chỉ quản trị được mở lại kỳ đã khóa.");
+  if (!reason.trim()) throw new Error("Phải ghi lý do khi mở lại kỳ đã xong.");
+  let n = 0;
+  for (const p of await resolvePeriods(items)) {
+    if (p.status !== "da_xong") continue;
+    await setPeriodStatus(user, p.id, "dang_lam", reason);
+    n++;
+  }
+  return n;
 }
 
 /** Kỳ đang làm: kỳ vừa kết thúc nếu còn trong hạn nộp, ngược lại kỳ chứa ngày hôm nay. */

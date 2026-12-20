@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { seededDb } from "./helpers/db";
 import { getDb, schema as s } from "@/db";
 import { verifyLogin, createSession, userFromToken } from "@/lib/auth-core";
-import { createStaff, setUserActive, resetPassword, saveTaxParams, addGlobalRule, saveTemplate } from "@/lib/admin-service";
+import { createStaff, setUserActive, resetPassword, saveTaxParams, addGlobalRule, saveTemplate, deleteStaff, transferCustomers, staffUsage } from "@/lib/admin-service";
 import { getTaxParams } from "@/lib/ledger-service";
 import { defaultTaxParams } from "@/lib/tax/default-params";
 
@@ -37,6 +37,38 @@ describe("nhân viên", () => {
     await resetPassword(admin, mai.id, "MoiMoi@22");
     expect(await verifyLogin("mai@ketoanhkd.local", "MatKhau@1")).toBeNull();
     expect(await verifyLogin("mai@ketoanhkd.local", "MoiMoi@22")).not.toBeNull();
+  });
+});
+
+describe("xóa nhân viên & chuyển khách", () => {
+  it("xóa được nhân viên chưa có dữ liệu; không tự xóa chính mình", async () => {
+    const u = await createStaff(admin, { email: "tam@ketoanhkd.local", name: "Tâm", phone: "", role: "staff", password: "MatKhau@1" });
+    expect((await staffUsage(u.id)).total).toBe(0);
+    await deleteStaff(admin, u.id);
+    const db = await getDb();
+    expect(await db.select().from(s.users).where(eq(s.users.id, u.id))).toHaveLength(0);
+    await expect(deleteStaff(admin, admin.id)).rejects.toThrow(/chính mình/);
+  });
+  it("nhân viên đang phụ trách khách / đã có dữ liệu thì không xóa được", async () => {
+    const db = await getDb();
+    const [lan] = await db.select().from(s.users).where(eq(s.users.email, "lan@ketoanhkd.local"));
+    const usage = await staffUsage(lan.id);
+    expect(usage.customers).toBeGreaterThan(0);
+    await expect(deleteStaff(admin, lan.id)).rejects.toThrow(/phụ trách|dữ liệu/);
+  });
+  it("chuyển toàn bộ khách sang nhân viên khác; không chuyển sang tài khoản đã khóa", async () => {
+    const db = await getDb();
+    const [lan] = await db.select().from(s.users).where(eq(s.users.email, "lan@ketoanhkd.local"));
+    const [hung] = await db.select().from(s.users).where(eq(s.users.email, "hung@ketoanhkd.local"));
+    const before = (await staffUsage(lan.id)).customers;
+    const moved = await transferCustomers(admin, lan.id, hung.id);
+    expect(moved).toBe(before);
+    expect((await staffUsage(lan.id)).customers).toBe(0);
+    await setUserActive(admin, lan.id, false);
+    await expect(transferCustomers(admin, hung.id, lan.id)).rejects.toThrow(/khóa/);
+    await setUserActive(admin, lan.id, true);
+    await transferCustomers(admin, hung.id, lan.id);
+    await expect(transferCustomers(admin, lan.id, lan.id)).rejects.toThrow();
   });
 });
 

@@ -58,7 +58,11 @@ export default async function OverviewPage({ params, searchParams }: PageProps<"
             <input type="hidden" name="periodKey" value={period.key} />
             <div className="flex gap-2">
               <select name="status" defaultValue={status} className="input">
-                {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {Object.entries(STATUS_LABEL).map(([k, v]) => (
+                  <option key={k} value={k} disabled={k === "da_xong" && user.role !== "admin" && status !== "da_xong"}>
+                    {v}{k === "da_xong" && user.role !== "admin" && status !== "da_xong" ? " (quản trị khóa sổ)" : ""}
+                  </option>
+                ))}
               </select>
               <button className="btn btn-primary shrink-0">Cập nhật</button>
             </div>

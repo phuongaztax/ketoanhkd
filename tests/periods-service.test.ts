@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { seededDb, customerId } from "./helpers/db";
 import { getDb, schema } from "@/db";
 import { and, eq } from "drizzle-orm";
-import { setPeriodStatus, assertPeriodWritable, ensurePeriod, markReceived, isReceived, PeriodLockedError } from "@/lib/periods-service";
+import { setPeriodStatus, assertPeriodWritable, ensurePeriod, markReceived, isReceived, PeriodLockedError, lockPeriods, reopenPeriods } from "@/lib/periods-service";
 
 beforeAll(async () => { await seededDb(); }, 60000);
 const user = async (email: string) => (await (await getDb()).select().from(schema.users).where(eq(schema.users.email, email)))[0];
@@ -24,6 +24,35 @@ describe("khóa kỳ", () => {
     await expect(assertPeriodWritable(id, "2026-08-15")).resolves.toBeUndefined();
     const logs = await (await getDb()).select().from(schema.auditLogs).where(and(eq(schema.auditLogs.action, "reopen_period"), eq(schema.auditLogs.entityId, String(p.id))));
     expect(logs).toHaveLength(1);
+  });
+});
+
+describe("khóa sổ", () => {
+  it("chỉ quản trị được chuyển kỳ sang 'Đã xong'", async () => {
+    const id = await customerId("KH02");
+    const lan = await user("lan@ketoanhkd.local");
+    const p = await ensurePeriod(id, "2027-Q2");
+    await expect(setPeriodStatus(lan, p.id, "da_xong")).rejects.toThrow(/quản trị/);
+  });
+  it("khóa và mở lại hàng loạt; mở lại phải có lý do; nhân viên không dùng được", async () => {
+    const a = await customerId("KH02"), b = await customerId("KH03");
+    const lan = await user("lan@ketoanhkd.local");
+    const admin = await user("admin@ketoanhkd.local");
+    const items = [{ customerId: a, periodKey: "2027-Q3" }, { customerId: b, periodKey: "2027-Q3" }];
+    await expect(lockPeriods(lan, items)).rejects.toThrow(/quản trị/);
+    expect(await lockPeriods(admin, items)).toBe(2);
+    await expect(assertPeriodWritable(a, "2027-08-01")).rejects.toBeInstanceOf(PeriodLockedError);
+    await expect(assertPeriodWritable(b, "2027-08-01")).rejects.toBeInstanceOf(PeriodLockedError);
+    expect(await lockPeriods(admin, items)).toBe(0);
+    await expect(reopenPeriods(admin, items, " ")).rejects.toThrow(/lý do/);
+    expect(await reopenPeriods(admin, items, "Bổ sung hóa đơn")).toBe(2);
+    await expect(assertPeriodWritable(a, "2027-08-01")).resolves.toBeUndefined();
+    const [row] = await (await getDb()).select().from(schema.periods).where(and(eq(schema.periods.customerId, a), eq(schema.periods.key, "2027-Q3")));
+    expect(row.status).toBe("dang_lam");
+  });
+  it("từ chối mã kỳ không hợp lệ", async () => {
+    const admin = await user("admin@ketoanhkd.local");
+    await expect(lockPeriods(admin, [{ customerId: await customerId("KH02"), periodKey: "abc" }])).rejects.toThrow();
   });
 });
 

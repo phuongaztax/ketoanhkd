@@ -39,7 +39,7 @@ Tham khảo chức năng từ một sản phẩm khai thuế HKD trên thị tr�
 
 | Vai trò | Quyền |
 |---|---|
-| Quản trị | Mọi quyền: thêm/khóa nhân viên, thêm khách, giao khách cho nhân viên, sửa mẫu email, sửa quy tắc phân loại dùng chung, xem nhật ký email. |
+| Quản trị | Mọi quyền: thêm/sửa/khóa/xóa nhân viên (chỉ xóa được người chưa có dữ liệu; chuyển khách hàng loạt sang người khác), khóa sổ / mở lại kỳ, thêm khách, giao khách cho nhân viên, sửa mẫu email, sửa quy tắc phân loại dùng chung, xem nhật ký email. |
 | Nhân viên | Chỉ thấy và làm việc trên khách được giao. |
 
 Đăng nhập bằng email + mật khẩu. Tài khoản do quản trị tạo (không có tự đăng ký). Có chức năng quên mật khẩu qua email.
@@ -63,9 +63,9 @@ Lọc theo kỳ, trạng thái, nhân viên; tìm theo tên/MST. "Còn" = số n
 
 **4.3 Trạng thái theo kỳ** (mỗi khách × mỗi kỳ khai của khách đó: tháng, quý hoặc năm; email nhắc vẫn theo lịch quý ở mục 7):
 `Chưa nhận chứng từ → Đã nhận chứng từ → Đang làm → Đã xong (đã nộp)`.
-Nhân viên chuyển trạng thái thủ công; ghi lại người và thời điểm.
+Nhân viên chuyển trạng thái thủ công đến "Đang làm"; chỉ **quản trị** chuyển sang "Đã xong" (khóa sổ). Ghi lại người và thời điểm.
 
-**Khóa kỳ đã xong** *(quyết định của người thiết kế)*: khi kỳ ở trạng thái "Đã xong", mọi chứng từ và số liệu của kỳ đó bị khóa, không sửa được. Chỉ quản trị mở lại kỳ, phải ghi lý do; việc mở lại và các thay đổi sau đó được ghi nhật ký.
+**Khóa kỳ đã xong** *(quyết định của người thiết kế)*: khi kỳ ở trạng thái "Đã xong", mọi chứng từ và số liệu của kỳ đó bị khóa, không sửa được. Chỉ quản trị mở lại kỳ, phải ghi lý do; việc mở lại và các thay đổi sau đó được ghi nhật ký. Màn hình **Khóa sổ** (quản trị) liệt kê mọi khách theo kỳ, khóa hoặc mở lại hàng loạt (mở lại về "Đang làm", bắt buộc lý do).
 
 ## 5. Nhập chứng từ
 

@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { safe, str, int } from "@/lib/action-utils";
-import { createStaff, updateStaff, setUserActive, resetPassword, saveTaxParams, addGlobalRule, deleteRule, saveTemplate, type RuleInput } from "@/lib/admin-service";
+import { createStaff, updateStaff, setUserActive, resetPassword, deleteStaff, transferCustomers, saveTaxParams, addGlobalRule, deleteRule, saveTemplate, type RuleInput } from "@/lib/admin-service";
+import { lockPeriods, reopenPeriods, type PeriodRef } from "@/lib/periods-service";
 import { runReminders, resendLog, type PlannedMail } from "@/lib/reminders/run";
 import type { ActionResult } from "@/components/action-form";
 import type { TaxParams } from "@/lib/tax/types";
@@ -40,6 +41,51 @@ export async function resetPasswordAction(_: ActionResult, f: FormData) {
     const admin = await requireAdmin();
     await resetPassword(admin, int(f, "userId"), String(f.get("password") ?? ""));
     return { ok: true, message: "Đã đặt lại mật khẩu; nhân viên phải đăng nhập lại." };
+  });
+}
+
+export async function deleteStaffAction(_: ActionResult, f: FormData) {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    await deleteStaff(admin, int(f, "userId"));
+    revalidatePath("/quan-tri/nhan-vien");
+    return { ok: true, message: "Đã xóa nhân viên." };
+  });
+}
+
+export async function transferCustomersAction(_: ActionResult, f: FormData) {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const to = str(f, "toUserId");
+    const n = await transferCustomers(admin, int(f, "userId"), to === "" ? null : Number(to));
+    revalidatePath("/quan-tri/nhan-vien");
+    revalidatePath("/");
+    return { ok: true, message: n ? `Đã chuyển ${n} khách.` : "Không có khách nào để chuyển." };
+  });
+}
+
+/** Khóa sổ / mở lại hàng loạt. Mỗi ô chọn gửi "item" = "<customerId>:<periodKey>". */
+export async function periodLockAction(_: ActionResult, f: FormData) {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const items: PeriodRef[] = f.getAll("item").map(String).map((v) => {
+      const i = v.indexOf(":");
+      return { customerId: Number(v.slice(0, i)), periodKey: v.slice(i + 1) };
+    }).filter((x) => Number.isInteger(x.customerId) && x.periodKey);
+    if (!items.length) throw new Error("Chưa chọn kỳ nào.");
+    const op = str(f, "op");
+    let msg: string;
+    if (op === "lock") {
+      const n = await lockPeriods(admin, items);
+      msg = n ? `Đã khóa sổ ${n} kỳ.` : "Các kỳ đã chọn đều đã khóa sẵn.";
+    } else if (op === "reopen") {
+      const n = await reopenPeriods(admin, items, str(f, "reason"));
+      msg = n ? `Đã mở lại ${n} kỳ.` : "Các kỳ đã chọn đều chưa khóa.";
+    } else throw new Error("Thao tác không hợp lệ.");
+    revalidatePath("/quan-tri/khoa-so");
+    revalidatePath("/");
+    revalidatePath("/khach-hang", "layout");
+    return { ok: true, message: msg };
   });
 }
 
