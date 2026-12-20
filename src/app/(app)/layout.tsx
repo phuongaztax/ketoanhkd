@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Link className="rounded-md px-3 py-1.5 hover:bg-paper" href="/">Khách hàng</Link>
+            <Link className="rounded-md px-3 py-1.5 hover:bg-paper" href="/so-ke-toan">Sổ kế toán</Link>
             {user.role === "admin" && (
               <>
                 <Link className="rounded-md px-3 py-1.5 hover:bg-paper" href="/quan-tri/nhan-vien">Nhân viên</Link>
